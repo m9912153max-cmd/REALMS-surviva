@@ -87,13 +87,40 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          
+      name: Enable ETC2 ASTC compression
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
 
-      - name: Validate Godot project
+          p = Path("project.godot")
+          s = p.read_text()
+
+          setting = "textures/vram_compression/import_etc2_astc=true"
+
+          if re.search(r"(?m)^\[rendering\]\s*$", s):
+              s = re.sub(
+                  r"(?m)^\[rendering\]\s*$",
+                  "[rendering]\n" + setting,
+                  s,
+                  count=1
+              )
+          else:
+              s += "\n[rendering]\n" + setting + "\n"
+
+          p.write_text(s)
+          PY
+
+          rm -rf .godot/imported
+
+      name: Validate Godot project
         shell: bash
         run: |
           godot --headless --editor --path . --quit
 
-      - name: Build Android APK
+       name: Build Android APK
         shell: bash
         run: |
           mkdir -p build/android
@@ -102,7 +129,7 @@ jobs:
             --export-debug "Android Debug" \
             build/android/REALM-Survival-debug.apk
 
-      - name: Upload APK
+      name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: REALM-Survival-Android-APK
